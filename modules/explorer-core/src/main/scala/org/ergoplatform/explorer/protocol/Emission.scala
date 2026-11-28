@@ -11,7 +11,8 @@ final case class EmissionSplit(treasury: Long, lp: Long, miner: Long) {
 /** YOLO emission schedule, as the node fork computes it (`YoloEmissionRules` and
   * `EmissionApiRoute.yoloSplitAtHeight` in ergo 6.0.8 YOLO). There is no EIP-27 re-emission on YOLO.
   *
-  * Curve: `halvings = height / BlocksPerHalving`; 75 YOLO, then halved for halvings 1 to 5, then the 1.5 YOLO floor.
+  * Curve: `halvings = height / BlocksPerHalving`; 37.5 YOLO for halvings <= 0, 18.75 and 9.375 YOLO for
+  * halvings 1 and 2, then the 4.6875 YOLO tail from height 3,153,600 until the box is empty (emission.es v1.5).
   * The genesis emission box is spent first at height 1. At the terminal height (the first height at which the box
   * holds no more than the reward) the whole box value is split, and from the next height on nothing is paid.
   * Split: treasury `amount * treasuryPercent / 100`, LP `amount * lpPercent / 100`, miner the residual.
@@ -76,14 +77,14 @@ object Emission {
   /** emission.es `blocksPerHalving`: one 365-day year at 30 s blocks. */
   val BlocksPerHalving: Int = 1051200
 
-  /** emission.es `initialReward`: 75 YOLO. */
-  val InitialReward: Long = 75L * constants.CoinsInOneErgo
+  /** emission.es `initialReward`: 37.5 YOLO. */
+  val InitialReward: Long = 37500000000L
 
-  /** emission.es `minReward`: the 1.5 YOLO floor. */
-  val MinReward: Long = 1500000000L
+  /** emission.es `minReward`: the 4.6875 YOLO tail reward (`InitialReward / 8`). */
+  val MinReward: Long = 4687500000L
 
-  /** Halving arms paid before the floor (halvings 0 to 5). */
-  val ExplicitArms: Int = 6
+  /** Halving arms paid before the tail (halvings 0 to 2). */
+  val ExplicitArms: Int = 3
 
   /** Block reward at height `h` as emission.es `blockReward`, ignoring exhaustion of the box. */
   def rewardAt(h: Long): Long = {

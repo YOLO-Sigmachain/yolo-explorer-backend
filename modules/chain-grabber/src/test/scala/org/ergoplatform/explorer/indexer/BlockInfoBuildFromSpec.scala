@@ -17,45 +17,45 @@ class BlockInfoBuildFromSpec extends AnyFlatSpec with should.Matchers {
   import BlockInfoBuildFromSpec._
 
   "BlockInfoBuildFrom" should "count nothing but the emission spend at height 1" in {
-    val stats = build(1, List(emissionTx(1, 177291175000000000L)))
+    val stats = build(1, List(emissionTx(1, 177291212500000000L)))
     stats.minerAddress.unwrapped shouldBe MinerAddress
-    stats.minerReward shouldBe 69750000000L
+    stats.minerReward shouldBe 34875000000L
     stats.blockFee shouldBe 0L
     stats.blockCoins shouldBe 0L
-    stats.totalCoinsIssued shouldBe 75000000000L
+    stats.totalCoinsIssued shouldBe 37500000000L
   }
 
   it should "find the emission spend by its NFT, not by a payment to the emission script" in {
     val lookalike = tx("aa", out(EmissionTree, 5000000000L))
     val user      = tx("bb", out(UserTree, 10000000000L), out(FeeTree, 1000000L))
-    val stats     = build(24256, List(lookalike, emissionTx(24256, 175472050000000000L), user))
-    stats.minerReward shouldBe 69750000000L
-    stats.minerRevenue shouldBe 69751000000L
+    val stats     = build(24256, List(lookalike, emissionTx(24256, 176381650000000000L), user))
+    stats.minerReward shouldBe 34875000000L
+    stats.minerRevenue shouldBe 34876000000L
     stats.blockFee shouldBe 1000000L
     stats.blockCoins shouldBe 15000000000L
-    stats.totalCoinsIssued shouldBe 1819200000000000L
+    stats.totalCoinsIssued shouldBe 909600000000000L
   }
 
   it should "find the terminal emission spend (no successor, NFT burned) by its two accumulation outputs" in {
-    val h     = 21023916
+    val h     = 26258941
     val user  = tx("cc", out(UserTree, 2000000000L), out(FeeTree, 2000000L))
     val spoof = tx("dd", out(TreasuryTree, 1000000000L), out(LpTree, 1000000000L))
     val terminal = tx(
       "ee",
-      out(TreasuryTree, 40000000L),
-      out(LpTree, 30000000L),
-      out(MinerTree, 930000000L)
+      out(TreasuryTree, 62500000L),
+      out(LpTree, 46875000L),
+      out(MinerTree, 1453125000L)
     )
     val stats = build(h, List(user, spoof, terminal))
     settings.emission.terminalHeight shouldBe h.toLong
-    stats.minerReward shouldBe 930000000L
+    stats.minerReward shouldBe 1453125000L
     stats.blockFee shouldBe 2000000L
     stats.blockCoins shouldBe 4000000000L
     stats.totalCoinsIssued shouldBe settings.yolo.genesisValue
   }
 
   it should "count every non-fee output after the terminal height, where there is no emission spend" in {
-    val stats = build(21023917, List(tx("ff", out(UserTree, 3000000000L), out(FeeTree, 3000000L))))
+    val stats = build(26258942, List(tx("ff", out(UserTree, 3000000000L), out(FeeTree, 3000000L))))
     stats.minerReward shouldBe 0L
     stats.blockFee shouldBe 3000000L
     stats.blockCoins shouldBe 3000000000L
@@ -63,10 +63,10 @@ class BlockInfoBuildFromSpec extends AnyFlatSpec with should.Matchers {
   }
 
   it should "count no coins in a block whose only other transaction pays a fee" in {
-    val stats = build(24256, List(emissionTx(24256, 175472050000000000L), tx("ab", out(FeeTree, 4000000L))))
-    stats.minerReward shouldBe 69750000000L
+    val stats = build(24256, List(emissionTx(24256, 176381650000000000L), tx("ab", out(FeeTree, 4000000L))))
+    stats.minerReward shouldBe 34875000000L
     stats.blockFee shouldBe 4000000L
-    stats.minerRevenue shouldBe 69754000000L
+    stats.minerRevenue shouldBe 34879000000L
     stats.blockCoins shouldBe 0L
   }
 }
