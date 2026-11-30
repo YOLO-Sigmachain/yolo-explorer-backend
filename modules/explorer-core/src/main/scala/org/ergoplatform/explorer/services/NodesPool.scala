@@ -16,6 +16,10 @@ trait NodesPool[F[_]] {
   def setBest(best: UrlString): F[Unit]
 
   def rotate: F[Unit]
+
+  /** Moves `node` to the end if it is the current head, otherwise leaves the pool as it is.
+    */
+  def demote(node: UrlString): F[Unit]
 }
 
 object NodesPool {
@@ -34,5 +38,8 @@ object NodesPool {
 
     def rotate: F[Unit] =
       poolRef.update(p0 => NonEmptyList.ofInitLast(p0.tail, p0.head))
+
+    def demote(node: UrlString): F[Unit] =
+      poolRef.update(p0 => if (p0.head == node) NonEmptyList.ofInitLast(p0.tail, p0.head) else p0)
   }
 }

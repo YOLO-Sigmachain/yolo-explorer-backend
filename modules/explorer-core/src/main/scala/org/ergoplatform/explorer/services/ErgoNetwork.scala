@@ -157,13 +157,20 @@ object ErgoNetwork {
     private def run[A](reqF: UrlString => F[A]): F[A] =
       tickRef.update(_ + 1) >>
       (tickRef.get >>= (tick => (tick % settings.selfCheckIntervalRequests == 0).when_(updateView))) >>
-      (pool.getBest >>= { node =>
-        reqF(node).handleWith[Throwable] { e =>
-          log.warn(s"Failed to execute request to `$node` due to $e") >>
-          pool.rotate >>
-          run(reqF)
-        }
-      })
+      (pool.getAll >>= (nodes => runOn(nodes.head, nodes.tail)(reqF)))
+
+    /** Tries the request on `node`, then on each of `rest` in turn, demoting each node that fails.
+      * Once every node has failed the last error is raised, retries are left to the caller.
+      */
+    private def runOn[A](node: UrlString, rest: List[UrlString])(reqF: UrlString => F[A]): F[A] =
+      reqF(node).handleWith[Throwable] { e =>
+        log.warn(s"Failed to execute request to `$node` due to $e") >>
+        pool.demote(node) >>
+        (rest match {
+          case next :: others => runOn(next, others)(reqF)
+          case Nil            => e.raise[F, A]
+        })
+      }
 
     private def getBestHeight(url: UrlString): F[Int] =
       client
